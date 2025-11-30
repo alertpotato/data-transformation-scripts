@@ -1,0 +1,1 @@
+drop table stage.nsi_ed_izm_tmp;

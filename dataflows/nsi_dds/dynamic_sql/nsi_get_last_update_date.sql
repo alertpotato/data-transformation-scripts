@@ -1,0 +1,1 @@
+select to_char(max("__update_date"), 'yyyy-mm-dd hh24:mi:ss.ms') last_update_date from ods_nsi.{{ table_name_ods }};

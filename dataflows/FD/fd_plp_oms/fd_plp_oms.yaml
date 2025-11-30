@@ -1,0 +1,55 @@
+dag:
+  cron: ["0 5 3 2 *", "0 5 17 4,7,10 *"]
+  description: |
+    Расчет потребления ЛП
+
+    Задача: [jira](https://jira.element-lab.ru/browse/KMP-2006)
+
+variables:
+  DB_CONN_ID: nds_us_dma
+  DQ_CONN_ID: nds_us_dq
+  LOG_CONN_ID: nds_us_dds
+  MT_ETL_PROC_ID: 30
+  model_cd: 2024
+  period_cd: 0
+  region_cd: 0
+  nosology_list: "('C16','C18','C19','C34','C50','C61')"
+
+process_steps:
+  - !sequential ЭТАП_ИНИЦИАЛИЗАЦИЯ:
+    - { file: init_plp.sql, table_id: 780, info: Инициализация процесса расчета }
+
+  - !sequential ЭТАП_01_ПОДГОТОВКА:
+    - { file: 01_01_plp_ins_treatment.sql, table_id: 775, info: Заполнение таблицы расчета ППЛП plp_dds_treatment, action: insert }
+    - { file: 01_02_plp_upd_treatment.sql, table_id: 775, info: Приведение кодов схем к коду модели plp_dds_treatment }
+    - { file: 01_03_plp_upd_treatment.sql, table_id: 775, info: Присвоение схем циклов plp_dds_treatment }
+    - { file: 01_04_plp_upd_treatment.sql, table_id: 775, info: Прерывание или непрерывание схем в plp_dds_treatment }
+    - { file: 01_05_plp_upd_treatment.sql, table_id: 775, info: Определение номера цикла, случая в цикле в plp_dds_treatment }
+    - { file: 01_06_plp_upd_treatment.sql, table_id: 775, info: Определение номера цикла для непрерывной схемы в plp_dds_treatment }
+    - { file: 01_07_plp_upd_treatment.sql, table_id: 775, info: Установка флага нагрузочной дозы в plp_dds_treatment }
+    - { file: 01_08_plp_fix_onk_treatment.sql, table_id: 775, info: Коррекция/преобразование кодов в plp_dds_treatment }
+    - { file: 01_09_plp_prep_lek_treatment.sql, table_id: 775, info: Заполнение вспомогательной таблицы plp_tmp_un_ct_s }
+    - { file: 01_10_plp_iterate_lines.sql, table_id: 775, info: Обновление вспомогательной таблицы plp_tmp_un_ct_s }
+    - { file: 01_11_plp_fix_lek_treatment.sql, table_id: 775, info: Установка линий с учетом лечения в plp_dds_treatment }
+    - { file: 01_12_plp_group_treatment.sql, table_id: 775, info: Установка кодов групп и флага соответсвия КР в plp_dds_treatment }
+
+  - !sequential ЭТАП_02_РАСЧЕТ:
+    - { file: 02_01_plp_collecting_statistics_01.sql, table_id: 777, info: Сбор и подготовка статистических данных, шаг 1 }
+    - { file: 02_01_plp_collecting_statistics_02.sql, table_id: 777, info: Сбор и подготовка статистических данных, шаг 2 }
+    - { file: 02_02_plp_patients_cont_treatment.sql, table_id: 780, info: Расчет прогноза по пациентам продолжающим лечение }
+    - { file: 02_03_plp_patients_new_treatment.sql, table_id: 781, info: Расчет прогноза по новым пациентам }
+    - { file: 02_04_plp_drug_consumption_mg_01.sql, table_id: 776, info: Подготовка к расчету прогноза потребления ЛП в мг }
+    - { file: 02_04_plp_drug_consumption_mg_02.sql, table_id: 776, info: Расчет прогноза потребления ЛП в мг }
+    - { file: 02_05_plp_drug_consumption_rub_01.sql, table_id: 778, info: Расчет прогноза потребления ЛП в руб, шаг 1 }
+    - { file: 02_05_plp_drug_consumption_rub_02.sql, table_id: 778, info: Расчет прогноза потребления ЛП в руб, шаг 2 }
+
+  - !sequential ЭТАП_03_РАСЧЕТ:
+    - { file: 03_01_plp_forecast_prices_pac.sql, table_id: 778, info: Расчет распределения упаковок, action: insert }
+    - { file: 03_02_plp_finalize_period.sql, table_id: 778, info: Удаление данных вне прогнозируемого периода, action: delete }
+    - { file: 03_03_plp_update_case_id.sql, table_id: 778, info: Обновление номера случая и типа стационара, action: update }
+    - { file: 03_04_plp_update_case_id_virtual.sql, table_id: 778, Обновление номера случая для новых пациентов, action: update }
+    - { file: 03_05_plp_mcare_type.sql, table_id: 778, Определение вида медицинской помощи у новых пациентов }
+    - { file: 03_06_plp_update_mcare_type.sql, table_id: 778, Определение вида медицинской помощи у новых пациентов, action: update }
+
+  - !sequential ЭТАП_03_ФИНАЛИЗАЦИЯ:
+    - { file: fin_plp.sql, table_id: 780, info: Завершение процесса расчета }

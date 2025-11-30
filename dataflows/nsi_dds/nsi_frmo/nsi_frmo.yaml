@@ -1,0 +1,28 @@
+dag:
+  cron: 0 3 * * *
+  description: |
+    Обновление таблиц ФРМО
+
+    Задача: [jira](https://jira.element-lab.ru/browse/KMP-1594)
+
+    Вики: [ссылка1]\(https://wiki.element-lab.ru/pages/viewpage.action?pageId=55788993)
+
+variables:
+  DB_CONN_ID: "nds_dma"
+  MT_ETL_PROC_ID: 19
+
+process_steps:
+  - !sequential Обновление справочников ФРМО:
+      - !parallel Удаление временных таблиц:
+          - { file: 01_frmo_dds_drop_nsi_frmo_model_org.sql, step: Удаление временной таблицы stage.nsi_frmo_model_org, table_id: 658, info: Удаление временной таблицы stage.nsi_frmo_model_org }
+          - { file: 01_frmo_dds_drop_nsi_frmo_model_org_license.sql, step: Удаление временной таблицы stage.nsi_frmo_model_org_license, table_id: 658, info: Удаление временной таблицы stage.nsi_frmo_model_org_license }
+          - { file: 01_frmo_dds_drop_nsi_frmo_model_org_license_app.sql, step: Удаление временной таблицы stage.nsi_frmo_model_org_license_app, table_id: 658, info: Удаление временной таблицы stage.nsi_frmo_model_org_license_app }
+
+      - !parallel Заполнение временной таблицы nsi_frmo_model_org:
+          - { file: 02_frmo_dds_stage_nsi_frmo_model_org.sql, step: Заполнение stage-таблицы stage.nsi_frmo_model_org, action: insert, table_id: 658, info: Формирование stage-таблицы stage.nsi_frmo_model_org }
+      - !parallel Заполнение временной таблицы nsi_frmo_model_org_license:
+          - { file: 03_frmo_dds_stage_nsi_frmo_model_org_license.sql, step: Заполнение stage-таблицы stage.nsi_frmo_model_org_license, action: insert, table_id: 658, info: Формирование stage-таблицы stage.nsi_frmo_model_org_license }
+      - !parallel Заполнение временной таблицы nsi_frmo_model_org_license_app:
+          - { file: 04_frmo_dds_stage_nsi_frmo_model_org_license_app.sql, step: Заполнение stage-таблицы stage.nsi_frmo_model_org_license_app, action: insert, table_id: 658, info: Формирование stage-таблицы stage.nsi_frmo_model_org_license_app }
+      - !parallel Обновление таблиц в схеме dds:
+          - { file: 05_frmo_dds_update.sql, step: Обновление таблиц ФРМО, action: insert, table_id: 658, info: Обновление таблиц ФРМО }

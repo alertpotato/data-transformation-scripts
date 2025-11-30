@@ -1,0 +1,9 @@
+dag:
+  description: |
+    Заполнение даты смерти таблицы dds.death_info данными по ФОМС
+variables:
+  MT_ETL_PROC_ID: 42
+  DB_CONN_ID: "nds_dds"
+process_steps:
+  - !sequential Скрипты обновления dds.death_info из данных по счетам ФОМС:
+      - { file: death_date_foms.sql, table_id: 910, step: Обновления dds.death_info из данных по счетам ФОМС, action: insert, trigger_rule: all_done, info: Обновления dds.death_info из данных по счетам ФОМС }

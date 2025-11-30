@@ -1,0 +1,45 @@
+dag:
+  # cron: ~
+  description: |
+    Формирование витрин для КЭМ
+
+    Задача: [jira](https://jira.element-lab.ru/browse/KMP-1517)
+    Описание процесса: [wiki](https://wiki.element-lab.ru/pages/viewpage.action?pageId=34283133)
+
+variables:
+  DB_CONN_ID: nds_kmp
+  MT_ETL_PROC_ID: 17
+  rules: "'('0','0')'"
+
+process_steps:
+  - !sequential INIT:
+      - { file: Init_FD.sql, step: Инициализация, table_id: 653, info: Инициализация потока }
+  - !sequential SDE:
+      - { file: fd_kmp_1_slice.sql, step: Промежуточная таблица slice, table_id: 653, info: Заполнение промежуточной таблицы slice }
+      - { file: fd_kmp_2_s.sql, step: Промежуточная таблица s, table_id: 653, info: Заполнение промежуточной таблицы s }
+      - { file: fd_kmp_3_ins1.sql, step: Промежуточная таблица ins1, table_id: 653, info: Заполнение промежуточной таблицы ins1 }
+      - { file: fd_kmp_4_ins.sql, step: Промежуточная таблица ins, table_id: 653, info: Заполнение промежуточной таблицы ins }
+  - !sequential PLP:
+      - { file: fd_kmp_5_clear.sql, step: Очистка таблицы kmp_result_job, table_id: 653, info: Очистка таблицы kmp_result_job от устаревших данных, action: delete }
+      - { file: fd_kmp_6_result.sql, step: Заполнение таблицы kmp_result_job, table_id: 653, info: Заполнение таблицы kmp_result_job, action: insert }
+
+      - { file: fd_kmp_7_gl_period_prepare.sql, step: Заполнение промежуточных таблиц, table_id: 653, info: Заполнение промежуточных таблиц }
+      - { file: fd_kmp_8_clear.sql, step: Очистка таблицы kmp_dashbord_gl_period, table_id: 653, info: Заполнение таблицы kmp_dashbord_gl_period, action: delete }
+      - { file: fd_kmp_9_gl_period.sql, step: Заполнение таблицы kmp_dashbord_gl_period, table_id: 653, info: Заполнение таблицы kmp_dashbord_gl_period, action: insert }
+
+      - { file: fd_kmp_10_clear.sql, step: Очистка таблицы kmp_dashbord_gl_founder, table_id: 653, info: Заполнение таблицы kmp_dashbord_gl_founder, action: delete }
+      - { file: fd_kmp_11_gl_founder.sql, step: Заполнение промежуточных таблиц, table_id: 653, info: Заполнение таблицы kmp_dashbord_gl_founder, action: insert }
+      - { file: fd_kmp_12_clear.sql, step: Очистка таблицы kmp_dashbord_st_rule, table_id: 653, info: Заполнение таблицы kmp_dashbord_st_rule, action: delete }
+      - { file: fd_kmp_13_gl_rule.sql, step: Заполнение промежуточных таблиц, table_id: 653, info: Заполнение таблицы kmp_dashbord_st_rule, action: insert }
+      - { file: fd_kmp_14_clear.sql, step: Очистка таблицы kmp_indicator_mo_profil, table_id: 653, info: Очистка таблицы kmp_indicator_mo_profil, action: delete }
+      - { file: fd_kmp_15_indicator_mo_profil.sql, step: Заполнение таблицы kmp_indicator_mo_profil, table_id: 653, info: Заполнение таблицы kmp_indicator_mo_profil, action: insert }
+      - { file: fd_kmp_16_clear.sql, step: Очистка таблицы kmp_doly_sanctions_rule, table_id: 653, info: Очистка таблицы kmp_doly_sanctions_rule, action: delete }
+      - { file: fd_kmp_17_doly_sanctions_rule.sql, step: Заполнение таблицы kmp_doly_sanctions_rule, table_id: 653, info: Заполнение таблицы kmp_doly_sanctions_rule, action: insert }    
+      - { file: fd_kmp_18_clear.sql, step: Очистка таблицы kmp_doly_sanctions_group_cd, table_id: 653, info: Очистка таблицы kmp_doly_sanctions_group_cd, action: delete }
+      - { file: fd_kmp_19_doly_sanctions_group_cd.sql, step: Заполнение таблицы kmp_doly_sanctions_group_cd, table_id: 653, info: Заполнение таблицы kmp_doly_sanctions_group_cd, action: insert }
+      - { file: fd_kmp_20_clear.sql, step: Очистка таблицы kmp_osp_mo_p, table_id: 653, info: Очистка таблицы kmp_osp_mo_p, action: delete }
+      - { file: fd_kmp_21_osp_mo_p.sql, step: Заполнение таблицы kmp_osp_mo_p, table_id: 653, info: Заполнение таблицы kmp_osp_mo_p, action: insert }
+      - { file: fd_kmp_22_clear.sql, step: Очистка таблицы kmp_defect_mo, table_id: 653, info: Очистка таблицы kmp_defect_mo, action: delete }
+      - { file: fd_kmp_23_defect_mo.sql, step: Заполнение таблицы kmp_defect_mo, table_id: 653, info: Заполнение таблицы kmp_defect_mo, action: insert }
+  - !sequential FINAL:
+      - { file: Fin_FD.sql, step: Завершение потока, table_id: 653, info: Финализация потока. Перевод бизнес-даты }

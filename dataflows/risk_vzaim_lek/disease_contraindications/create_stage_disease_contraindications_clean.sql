@@ -1,0 +1,1 @@
+drop table if exists stage.disease_contraindications_stage_{{ params.period_cd }};

@@ -1,0 +1,10 @@
+dag:
+  cron: 0 20 * * *
+
+variables:
+  DB_CONN_ID: "nds_dds"
+  MT_ETL_PROC_ID: 5
+
+process_steps:
+  - !sequential Изменение владельцев объектов:
+      - { file: dwh_change_owner.sql, step: Изменение владельцев объектов, action: insert, table_id: 176, info: Изменение владельцев объектов }

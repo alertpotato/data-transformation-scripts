@@ -1,0 +1,1 @@
+drop table stage.nsi_name_vid_vmp_tmp -- rmz...359;

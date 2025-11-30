@@ -1,0 +1,1 @@
+drop table stage.nsi_method_inj_tmp;

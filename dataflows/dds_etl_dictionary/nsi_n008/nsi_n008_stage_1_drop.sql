@@ -1,0 +1,1 @@
+drop table stage.nsi_n008_tmp;

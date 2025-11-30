@@ -1,0 +1,14 @@
+dag:
+  cron: 0 19 * * *
+
+variables:
+  MT_ETL_PROC_ID: 26
+  DB_CONN_ID: nds_sys
+
+process_steps:
+  - !sequential Контроль размерности таблиц и других объектов:
+      - { file: load_of_object_size.sql, step: Загрузка размерности объектов, action: insert, table_id: 744, info: даг загрузки размерности объектов, trigger_rule: all_done }
+  - !sequential Статистика загрузки счетов:
+      - { file: 01_sys_schema_region_clean.sql, step: Очистка таблицы dev.sys_schema_region, action: truncate, table_id: 784, info: DAG Очистка таблицы dev.sys_schema_region, trigger_rule: all_done }
+      - { file: 02_sys_ods_region.sql, step: Заполнение таблицы dev.sys_schema_region (ODS), action: insert, table_id: 784, info: DAG Формирование таблицы dev.sys_schema_region (ODS), trigger_rule: all_done }
+      - { file: 03_sys_dds_dma_region.sql, step: Заполнение таблицы dev.sys_schema_region (DDS and DMA), action: insert, table_id: 784, info: DAG Формирование таблицы dev.sys_schema_region (DDS and DMA), trigger_rule: all_done }

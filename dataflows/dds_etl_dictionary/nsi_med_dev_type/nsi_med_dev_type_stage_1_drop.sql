@@ -1,0 +1,1 @@
+drop table stage.nsi_med_dev_type_tmp;

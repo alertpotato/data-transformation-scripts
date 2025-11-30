@@ -1,0 +1,1 @@
+drop table stage.nsi_profile_mp_tmp -- rmz...1119;

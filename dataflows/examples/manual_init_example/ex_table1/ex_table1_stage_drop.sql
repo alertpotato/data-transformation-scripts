@@ -1,0 +1,1 @@
+drop table stage.{{ params.table_name }};

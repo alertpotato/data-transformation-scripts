@@ -1,0 +1,36 @@
+dag:
+  cron: 0 19 * * *
+  description: |
+    Обновление таблиц экспериз
+    
+    Задача: [jira](https://jira.element-lab.ru/browse/DMP-5240)
+    
+    Вики: [ссылка1]\(https://wiki.element-lab.ru/pages/viewpage.action?pageId=69603408)
+
+variables:
+  DB_CONN_ID: nds_sys
+  MT_ETL_PROC_ID: 29
+
+process_groups:
+    - Статистика загрузки счетов:
+        - Очистка таблицы sys_schema_region:
+            - { file: 01_sys_schema_region_clean.sql,
+                step: Очистка таблицы dev.sys_schema_region,
+                action: truncate,
+                table_id: 658,
+                info: DAG Очистка таблицы dev.sys_schema_region
+            }
+        - Заполнение таблицы sys_schema_region:
+            - { file: 02_sys_ods_region.sql,
+                step: Заполнение таблицы dev.sys_schema_region (ODS),
+                action: insert,
+                table_id: 658,
+                info: DAG Формирование таблицы dev.sys_schema_region (ODS)
+            }
+        - Заполнение таблицы sys_schema_region:
+            - { file: 03_sys_dds_dma_region.sql,
+                step: Заполнение таблицы dev.sys_schema_region (DDS and DMA),
+                action: insert,
+                table_id: 658,
+                info: DAG Формирование таблицы dev.sys_schema_region (DDS and DMA)
+            }

@@ -1,0 +1,10 @@
+dag:
+  cron: 0 19 * * *
+
+variables:
+  MT_ETL_PROC_ID: 26
+  DB_CONN_ID: nds_sys
+
+process_steps:
+  - !sequential Контроль размерности таблиц и других объектов:
+      - { file: load_of_object_size.sql, table_id: 744, step: Загрузка размерности объектов, action: insert, info: даг загрузки размерности объектов }

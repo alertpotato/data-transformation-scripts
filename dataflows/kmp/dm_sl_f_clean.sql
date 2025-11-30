@@ -1,0 +1,1 @@
+delete from kmp.dm_sl_f where period_cd = {{ params.period_cd }};

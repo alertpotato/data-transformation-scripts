@@ -1,0 +1,240 @@
+dag:
+  cron: 0 6 * * *
+  description: |
+    Расчет витрин данных УС
+
+variables:
+  DB_CONN_ID: nds_us_dma
+  DQ_CONN_ID: nds_us_dq
+  LOG_CONN_ID: nds_us_dds
+  MT_ETL_PROC_ID: 37
+  period_dt: '2024-01-01'
+  region_cd: 0
+  scheme_list: 'dma_oms, dma_pre_oms, dma_calc'
+
+process_steps:
+  - !sequential ФАЗА_SDE:
+    - !parallel ШАГ_ИНИЦИАЛИЗАЦИЯ:
+      - { file: Init_FD.sql, table_id: 866, info: Инициализация потока }
+    - !parallel ШАГ_ПОДГОТОВКА_СПРАВОЧНИКОВ:
+      - { file: nsi/SDE_smo_ds.sql, table_id: 840, info: INC Заполнение вспомогательной таблицы Измерения Справочник СМО }
+      - { file: nsi/SDE_mo_ds.sql, table_id: 832, info: INC Заполнение вспомогательной таблицы Измерения Справочник МО }
+      - { file: nsi/SDE_lpu_ds.sql, table_id: 835, info: INC Заполнение вспомогательной таблицы Измерения Справочник ЛПУ }
+      - { file: nsi/SDE_csg_ds.sql, table_id: 837, info: INC Заполнение вспомогательной таблицы Измерения Справочник КСГ }
+      - { file: nsi/SDE_nsi_cpg_ds.sql, table_id: 842, info: INC Заполнение вспомогательной таблицы Измерения Справочник КПГ }
+      - { file: nsi/SDE_nsi_mkb10_ds.sql, table_id: 849, info: INC Заполнение вспомогательной таблицы Измерения Справочник МКБ10 }
+      - { file: nsi/SDE_nsi_f006_ds.sql, table_id: 849, info: INC Заполнение вспомогательной таблицы Классификатор вида контроля оплат случаев }
+      - { file: nsi/SDE_nsi_f014_ds.sql, table_id: 849, info: INC Заполнение вспомогательной таблицы Классификатор причин отказа в оплате МП }
+      - { file: nsi/SDE_nsi_n001_ds.sql, table_id: 859, info: INC Заполнение вспомогательной таблицы Измерения Классификатор противопоказаний и отказов }
+      - { file: nsi/SDE_nsi_n002_ds.sql, table_id: 859, info: INC Заполнение вспомогательной таблицы Измерения Классификатор стадий заболевания }
+      - { file: nsi/SDE_nsi_n003_ds.sql, table_id: 859, info: INC Заполнение вспомогательной таблицы Измерения Классификатор Tumor }
+      - { file: nsi/SDE_nsi_n004_ds.sql, table_id: 859, info: INC Заполнение вспомогательной таблицы Измерения Классификатор Nodus }
+      - { file: nsi/SDE_nsi_n005_ds.sql, table_id: 859, info: INC Заполнение вспомогательной таблицы Измерения Классификатор Metastasis }
+      - { file: nsi/SDE_nsi_n013_ds.sql, table_id: 843, info: INC Заполнение вспомогательной таблицы Измерения Справочник типов лечения }
+      - { file: nsi/SDE_nsi_n014_ds.sql, table_id: 843, info: INC Заполнение вспомогательной таблицы Измерения Справочник типов хирургического лечения }
+      - { file: nsi/SDE_nsi_n015_ds.sql, table_id: 843, info: INC Заполнение вспомогательной таблицы Измерения Справочник линий лекарственной терапии }
+      - { file: nsi/SDE_nsi_n016_ds.sql, table_id: 843, info: INC Заполнение вспомогательной таблицы Измерения Справочник Цикл лекарственной терапии }
+      - { file: nsi/SDE_nsi_n017_ds.sql, table_id: 843, info: INC Заполнение вспомогательной таблицы Измерения Справочник Тип лучевой терапии }
+      - { file: nsi/SDE_nsi_n018_ds.sql, table_id: 845, info: INC Заполнение вспомогательной таблицы Измерения Классификатор поводов обращения }
+      - { file: nsi/SDE_nsi_n020_ds.sql, table_id: 856, info: INC Заполнение вспомогательной таблицы Измерения Классификатор поводов обращения }
+      - { file: nsi/SDE_mkb_scheme_lp.sql, table_id: 836, info: NOT_INC Заполнение вспомогательной таблицы Измерения Справочник клинических рекомендаций }
+      - { file: nsi/SDE_nsi_catalog_mservices_ds.sql, table_id: 851, info: INC Заполнение вспомогательной таблицы Измерения Справочник Номенклатура медицинских услуг }
+      - { file: nsi/SDE_nsi_v001_ds.sql, table_id: 846, info: INC Заполнение вспомогательной таблицы Измерения Номенклатура медицинских услуг }
+      - { file: nsi/SDE_nsi_v002_ds.sql, table_id: 855, info: INC Заполнение вспомогательной таблицы Измерения Классификатор профилей оказанной МП }
+      - { file: nsi/SDE_nsi_v006_ds.sql, table_id: 858, info: INC Заполнение вспомогательной таблицы Измерения Справочник условий оказания медицинской помощи }
+      - { file: nsi/SDE_nsi_v008_ds.sql, table_id: 862, info: INC Заполнение вспомогательной таблицы Измерения Справочник лекарственных средств }
+      - { file: nsi/SDE_nsi_v009_ds.sql, table_id: 844, info: INC Заполнение вспомогательной таблицы Измерения Классификатор результатов обращения за МП }
+      - { file: nsi/SDE_nsi_v010_ds.sql, table_id: 861, info: INC Заполнение вспомогательной таблицы Измерения Справочник способов оплаты медпомощи }
+      - { file: nsi/SDE_nsi_v012_ds.sql, table_id: 861, info: INC Заполнение вспомогательной таблицы Измерения Классификатор исходов заболевания }
+      - { file: nsi/SDE_nsi_v014_ds.sql, table_id: 854, info: INC Заполнение вспомогательной таблицы Измерения Справочник форм оказания медпомощи }
+      - { file: nsi/SDE_nsi_v016_ds.sql, table_id: 864, info: INC Заполнение вспомогательной таблицы Измерения Справочник типов диспансеризации }
+      - { file: nsi/SDE_nsi_v017_ds.sql, table_id: 847, info: INC Заполнение вспомогательной таблицы Измерения Классификатор результатов диспансеризации }
+      - { file: nsi/SDE_nsi_v018_ds.sql, table_id: 863, info: INC Заполнение вспомогательной таблицы Измерения Классификатор видов ВМП c профилями МП }
+      - { file: nsi/SDE_nsi_v018_mh_ds.sql, table_id: 863, info: INC Заполнение вспомогательной таблицы Измерения Классификатор видов ВМП c профилями МП МинЗдрав РФ }
+      - { file: nsi/SDE_nsi_v019_ds.sql, table_id: 850, info: INC Заполнение вспомогательной таблицы Измерения Классификатор методов высокотехнологичной медицинской помощи }
+      - { file: nsi/SDE_nsi_v020_ds.sql, table_id: 850, info: INC Заполнение вспомогательной таблицы Измерения Классификатор профиля койки }
+      - { file: nsi/SDE_nsi_v021_ds.sql, table_id: 852, info: INC Заполнение вспомогательной таблицы Измерения Классификатор медицинских специальностей }
+      - { file: nsi/SDE_nsi_v024_ds.sql, table_id: 841, info: INC Заполнение вспомогательной таблицы Измерения Справочник классификационных критериев }
+      - { file: nsi/SDE_nsi_v025_ds.sql, table_id: 853, info: INC Заполнение вспомогательной таблицы Измерения Справочник целей посещения }
+      - { file: nsi/SDE_nsi_v027_ds.sql, table_id: 860, info: INC Заполнение вспомогательной таблицы Измерения Классификатор характера заболевания }
+      - { file: nsi/SDE_nsi_v028_ds.sql, table_id: 860, info: INC Заполнение вспомогательной таблицы Измерения Классификатор видов направления }
+      - { file: nsi/SDE_nsi_v029_ds.sql, table_id: 860, info: INC Заполнение вспомогательной таблицы Измерения Классификатор методов диагностического исследования }
+      - { file: nsi/SDE_risk_ds.sql, table_id: 839, info: INC Заполнение вспомогательной таблицы Измерения Справочник рисков }
+      - { file: nsi/SDE_mperson_ds.sql, table_id: 833, info: INC Заполнение вспомогательной таблицы Измерения Справочник пациентов }
+    - !parallel ШАГ_ПОДГОТОВКА_STAGE_ТАБЛИЦ:
+      - { file: SDE_disp_info_fs.sql, table_id: 831, info: Заполнение вспомогательной таблицы фактов Диспансерное наблюдение из disp_info }
+      - { file: SDE_prepare_inv_mcare_fs.sql, table_id: 828, info: Заполнение вспомогательной таблицы для stage-таблицы фактов Оказание МП }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_STAGE_ТАБЛИЦ_01:
+      - { file: SDE_inv_dop_fs.sql, table_id: 831, info: Заполнение stage-таблицы фактов Диспансерное наблюдение }
+      - { file: SDE_inv_mcf_fs.sql, table_id: 827, info: Заполнение stage-таблицы расчетных фактов ПЛС }
+      - { file: SDE_cpp_mcf_fs.sql, table_id: 838, info: Заполнение stage-таблицы фактов ПЛС }
+      - { file: SDE_inv_mconsult_fs.sql, table_id: 825, info: Заполнение stage-таблицы фактов Проведенные консилиумы }
+      - { file: SDE_inv_mservice_fs.sql, table_id: 830, info: Заполнение stage-таблицы фактов Оказание медицинских услуг }
+      - { file: SDE_inv_mservice_onko_fs.sql, table_id: 830, info: Заполнение stage-таблицы фактов Сведения об услуге при лечении онкологического заболевания }
+      - { file: SDE_inv_mcare_fs.sql, table_id: 828, info: Заполнение stage-таблицы фактов Оказание МП, action: insert }
+      - { file: SDE_inv_onk_diagnostic_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Диагностические исследования пациента }
+      - { file: SDE_inv_ref_treatment_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Сведения об оформлении направления }
+      - { file: SDE_inv_sanction_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Сведения о санкциях }
+      - { file: SDE_refusal_onko_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Сведения об имеющихся противопоказаниях }
+      - { file: SDE_inv_sheme_pay_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Оплачиваемая схема медицинской помощи }
+      - { file: SDE_inv_invalid_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Группа инвалидности }
+      - { file: SDE_risk_person_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Риски пациентов }
+      - { file: SDE_risk_ranking_fs.sql, table_id: 827, info: Заполнение stage-таблицы фактов Организационные риски участков }
+    - !parallel ШАГ_ОБНОВЛЕНИЕ_STAGE_ТАБЛИЦ:
+      - { file: SDE_update_mcare_fs.sql, table_id: 828, info: Обновление stage-таблицы фактов Оказание МП }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_STAGE_ТАБЛИЦ_ИЗ_ТАБЛИЦ_ОШИБОК:
+      - { file: error/SDE_error_handler_mcare.sql, table_id: 828, info: Обработка ошибок загрузки фактов Оказание медицинской помощи }
+      - { file: error/SDE_error_handler_mconsult.sql, table_id: 825, info: Обработка ошибок загрузки фактов Проведенные консилиумы }
+      - { file: error/SDE_error_handler_mservice.sql, table_id: 830, info: Обработка ошибок загрузки фактов Оказание медицинских услуг }
+      - { file: error/SDE_error_handler_mservice_onko.sql, table_id: 830, info: Обработка ошибок загрузки фактов оказания медицинской услуги пациентам с онкозаболеваниями }
+      - { file: error/SDE_error_handler_cpp_mcf.sql, table_id: 838, info: Обработка ошибок загрузки фактов потребления ЛП }
+      - { file: error/SDE_error_handler_onk_diagnostic.sql, table_id: 827, info: Обработка ошибок загрузки фактов Диагностические исследования пациента }
+      - { file: error/SDE_error_handler_ref_treatment.sql, table_id: 827, info: Обработка ошибок загрузки фактов Сведения об оформлении направления }
+      - { file: error/SDE_error_handler_sanction.sql, table_id: 827, info: Обработка ошибок загрузки фактов Сведения о санкциях }
+      - { file: error/SDE_error_handler_refusal_onko.sql, table_id: 828, info: Обработка ошибок загрузки фактов Сведения об имеющихся противопоказаниях }
+      - { file: error/SDE_error_handler_sheme_pay.sql, table_id: 827, info: Обработка ошибок загрузки фактов Оплачиваемая схема медицинской помощи }
+      - { file: error/SDE_error_handler_invalid.sql, table_id: 827, info: Обработка ошибок загрузки фактов Реестр назначения инвалидности пациентам }
+      - { file: error/SDE_error_handler_risk_ranking.sql, table_id: 827, info: Обработка ошибок загрузки фактов Организационные риски участков }
+    - !sequential ШАГ ЗАВЕРШЕНИЯ ФАЗЫ SDE:
+      - {file: Fin_SDE.sql, table_id: 866, info: Финализация фазы SDE, перевод даты DDS}
+
+  - !sequential ФАЗА_SIL:
+    - !parallel ШАГ_ОБНОВЛЕНИЕ_СПРАВОЧНИКОВ:
+      - { file: nsi/SIL_smo_d.sql, table_id: 840, info: Заполнение таблицы Измерения Справочник СМО, action: insert }
+      - { file: nsi/SIL_mo_d.sql, table_id: 832, info: Заполнение таблицы Измерения Справочник МО, action: insert }
+      - { file: nsi/SIL_lpu_d.sql, table_id: 835, info: Заполнение таблицы Измерения Справочник ЛПУ, action: insert }
+      - { file: nsi/SIL_csg_d.sql, table_id: 837, info: Заполнение таблицы Измерения Справочник КСГ, action: insert }
+      - { file: nsi/SIL_nsi_cpg_d.sql, table_id: 842, info: Заполнение таблицы Измерения Справочник КПГ, action: insert }
+      - { file: nsi/SIL_nsi_mkb10_d.sql, table_id: 849, info: Заполнение таблицы Измерения Справочник МКБ10, action: insert }
+      - { file: nsi/SIL_nsi_f006_d.sql, table_id: 849, info: Заполнение таблицы Измерения Классификатор вида контроля оплат случаев, action: insert }
+      - { file: nsi/SIL_nsi_f014_d.sql, table_id: 849, info: Заполнение таблицы Измерения Классификатор причин отказа в оплате МП, action: insert }
+      - { file: nsi/SIL_nsi_n001_d.sql, table_id: 859, info: Заполнение таблицы Измерения Классификатор противопоказаний и отказов, action: insert }
+      - { file: nsi/SIL_nsi_n002_d.sql, table_id: 859, info: Заполнение таблицы Измерения Классификатор стадий заболевания, action: insert }
+      - { file: nsi/SIL_nsi_n003_d.sql, table_id: 859, info: Заполнение таблицы Измерения Классификатор Tumor, action: insert }
+      - { file: nsi/SIL_nsi_n004_d.sql, table_id: 859, info: Заполнение таблицы Измерения Классификатор Nodus, action: insert }
+      - { file: nsi/SIL_nsi_n005_d.sql, table_id: 859, info: Заполнение таблицы Измерения Классификатор Metastasis, action: insert }
+      - { file: nsi/SIL_nsi_n013_d.sql, table_id: 843, info: Заполнение таблицы Измерения Справочник типов лечения, action: insert }
+      - { file: nsi/SIL_nsi_n014_d.sql, table_id: 843, info: Заполнение таблицы Измерения Справочник типов хирургического лечения, action: insert }
+      - { file: nsi/SIL_nsi_n015_d.sql, table_id: 843, info: Заполнение таблицы Измерения Справочник линий лекарственной терапии, action: insert }
+      - { file: nsi/SIL_nsi_n016_d.sql, table_id: 843, info: Заполнение таблицы Измерения Справочник Цикл лекарственной терапии, action: insert }
+      - { file: nsi/SIL_nsi_n017_d.sql, table_id: 843, info: Заполнение таблицы Измерения Справочник Тип лучевой терапии, action: insert }
+      - { file: nsi/SIL_nsi_n018_d.sql, table_id: 845, info: Заполнение таблицы Измерения Классификатор поводов обращения, action: insert }
+      - { file: nsi/SIL_nsi_n020_d.sql, table_id: 856, info: Заполнение таблицы Измерения Справочник лекарственных средств, action: insert }
+      - { file: nsi/SIL_mkb_scheme_lp.sql, table_id: 836, info: Заполнение таблицы Измерения Справочник клинических рекомендаций, action: insert }
+      - { file: nsi/SIL_nsi_catalog_mservices_d.sql, table_id: 851, info: Заполнение таблицы Измерения Справочник Номенклатура медицинских услуг, action: insert }
+      - { file: nsi/SIL_nsi_v001_d.sql, table_id: 846, info: Заполнение таблицы Измерения Номенклатура медицинских услуг, action: insert }
+      - { file: nsi/SIL_nsi_v002_d.sql, table_id: 855, info: Заполнение таблицы Измерения Классификатор профилей оказанной МП, action: insert }
+      - { file: nsi/SIL_nsi_v006_d.sql, table_id: 858, info: Заполнение таблицы Измерения Справочник условий оказания медицинской помощи, action: insert }
+      - { file: nsi/SIL_nsi_v008_d.sql, table_id: 862, info: Заполнение таблицы Измерения Справочник видов медпомощи, action: insert }
+      - { file: nsi/SIL_nsi_v009_d.sql, table_id: 844, info: Заполнение таблицы Измерения Классификатор результатов обращения за МП, action: insert }
+      - { file: nsi/SIL_nsi_v010_d.sql, table_id: 861, info: Заполнение таблицы Измерения Справочник способов оплаты медпомощи, action: insert }
+      - { file: nsi/SIL_nsi_v012_d.sql, table_id: 861, info: Заполнение таблицы Измерения Классификатор исходов заболевания, action: insert }
+      - { file: nsi/SIL_nsi_v014_d.sql, table_id: 854, info: Заполнение таблицы Измерения Справочник форм оказания медпомощи, action: insert }
+      - { file: nsi/SIL_nsi_v016_d.sql, table_id: 864, info: Заполнение таблицы Измерения Справочник типов диспансеризации, action: insert }
+      - { file: nsi/SIL_nsi_v017_d.sql, table_id: 847, info: Заполнение таблицы Измерения Классификатор результатов диспансеризации, action: insert }
+      - { file: nsi/SIL_nsi_v018_d.sql, table_id: 863, info: Заполнение таблицы Измерения Классификатор видов ВМП c профилями МП, action: insert }
+      - { file: nsi/SIL_nsi_v018_mh_d.sql, table_id: 863, info: Заполнение таблицы Измерения Классификатор видов ВМП c профилями МП МинЗдрав РФ, action: insert }
+      - { file: nsi/SIL_nsi_v019_d.sql, table_id: 850, info: Заполнение таблицы Измерения Классификатор методов высокотехнологичной медицинской помощи, action: insert }
+      - { file: nsi/SIL_nsi_v020_d.sql, table_id: 850, info: Заполнение таблицы Измерения Классификатор профиля койки, action: insert }
+      - { file: nsi/SIL_nsi_v021_d.sql, table_id: 852, info: Заполнение таблицы Измерения Классификатор медицинских специальностей, action: insert }
+      - { file: nsi/SIL_nsi_v024_d.sql, table_id: 841, info: Заполнение таблицы Измерения Справочник классификационных критериев, action: insert }
+      - { file: nsi/SIL_nsi_v025_d.sql, table_id: 853, info: Заполнение таблицы Измерения Справочник целей посещения, action: insert }
+      - { file: nsi/SIL_nsi_v027_d.sql, table_id: 860, info: Заполнение таблицы Измерения Классификатор характера заболевания, action: insert }
+      - { file: nsi/SIL_nsi_v028_d.sql, table_id: 860, info: Заполнение таблицы Измерения Классификатор видов направления, action: insert }
+      - { file: nsi/SIL_nsi_v029_d.sql, table_id: 860, info: Заполнение таблицы Измерения Классификатор методов диагностического исследования, action: insert }
+      - { file: nsi/SIL_risk_d.sql, table_id: 839, info: Заполнение таблицы Измерения Справочник рисков, action: insert }
+      - { file: nsi/SIL_mperson_d.sql, table_id: 833, info: Заполнение таблицы Измерения Справочник пациентов, action: insert }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_STAGE_ТАБЛИЦ_02:
+      - { file: SIL_inv_mcare_n013.sql, table_id: 843, info: Заполнение вспомогательной таблицы для фактов Оказание медицинской помощи }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_ФАКТОВ_01:
+      - { file: SIL_inv_dop_f.sql, table_id: 831, info: Заполнение таблицы фактов Диспансерное наблюдение, action: insert }
+      - { file: SIL_cpp_mcf_f.sql, table_id: 838, info: Заполнение таблицы фактов потребления ЛП, action: insert }
+      - { file: SIL_inv_mcare_f.sql, table_id: 828, info: Заполнение таблицы фактов Оказание медицинской помощи, action: insert }
+      - { file: SIL_inv_mcare_onko_f.sql, table_id: 828, info: Заполнение таблицы фактов Оказание медицинской помощи онкобольным, action: insert }
+      - { file: SIL_refusal_onko_f.sql, table_id: 828, info: Заполнение таблицы фактов Сведения об имеющихся противопоказаниях, action: insert }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_ФАКТОВ_02:
+      - { file: SIL_inv_mconsult_f.sql, table_id: 825, info: Заполнение таблицы фактов Проведенные консилиумы, action: insert }
+      - { file: SIL_inv_mservice_f.sql, table_id: 830, info: Заполнение таблицы фактов Оказание медицинских услуг, action: insert }
+      - { file: SIL_inv_mservice_onko_f.sql, table_id: 830, info: Заполнение таблицы фактов оказания медицинской услуги пациентам с онкозаболеваниями, action: insert }
+      - { file: SIL_inv_ref_treatment_f.sql, table_id: 827, info: Заполнение таблицы фактов Сведения об оформлении направления, action: insert }
+      - { file: SIL_inv_sanction_f.sql, table_id: 827, info: Заполнение таблицы фактов Сведения о санкциях, action: insert }
+      - { file: SIL_inv_sheme_pay_f.sql, table_id: 827, info: Заполнение таблицы фактов Оплачиваемая схема медицинской помощи, action: insert }
+      - { file: SIL_inv_invalid_f.sql, table_id: 827, info: Заполнение таблицы фактов Реестр назначения инвалидности пациентам, action: insert }
+      - { file: SIL_risk_person_f.sql, table_id: 827, info: Заполнение таблицы фактов Риски пациентов, action: insert }
+      - { file: SIL_risk_ranking_f.sql, table_id: 827, info: Заполнение таблицы фактов Организационные риски участков, action: insert }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_ФАКТОВ_ППЛП_01:
+      - { file: SIL_inv_mcf_f.sql, table_id: 827, info: Заполнение таблицы фактов использования ЛП для прогнозирования потребления ЛП, action: insert }
+      - { file: SIL_inv_mcf_predict_f.sql, table_id: 829, info: Заполнение таблицы фактов прогноза использования ЛП, action: insert }
+    - !parallel ШАГ_НАПОЛНЕНИЕ_ФАКТОВ_ППЛП_02:
+      - { file: SIL_inv_onk_diagnostic_f.sql, table_id: 827, info: Заполнение таблицы фактов Диагностические исследования пациента, action: insert }
+      - { file: SIL_inv_onk_diagnostic_control_f.sql, table_id: 829, info: Заполнение таблицы фактов Результаты диагностических иследований, action: insert }
+    - !parallel ШАГ_ОШИБКИ_НАПОЛНЕНИЯ_ФАКТОВ:
+      - { file: error/SIL_error_mcare.sql, table_id: 828, info: Заполнение таблицы ошибок загрузки фактов Оказание медицинской помощи }
+      - { file: error/SIL_error_mconsult.sql, table_id: 825, info: Заполнение таблицы ошибок загрузки фактов Проведенные консилиумы }
+      - { file: error/SIL_error_mservice.sql, table_id: 830, info: Заполнение таблицы ошибок загрузки фактов Оказание медицинских услуг }
+      - { file: error/SIL_error_mservice_onko.sql, table_id: 830, info: Заполнение таблицы ошибок загрузки фактов оказания медицинской услуги пациентам с онкозаболеваниями }
+      - { file: error/SIL_error_cpp_mcf.sql, table_id: 838, info: Заполнение таблицы ошибок загрузки фактов потребления ЛП }
+      - { file: error/SIL_error_onk_diagnostic.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Диагностические исследования пациента }
+      - { file: error/SIL_error_ref_treatment.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Сведения об оформлении направления }
+      - { file: error/SIL_error_sanction.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Сведения о санкциях }
+      - { file: error/SIL_error_refusal_onko.sql, table_id: 828, info: Заполнение таблицы ошибок загрузки фактов Сведения об имеющихся противопоказаниях }
+      - { file: error/SIL_error_sheme_pay.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Оплачиваемая схема медицинской помощи }
+      - { file: error/SIL_error_invalid.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Реестр назначения инвалидности пациентам }
+      - { file: error/SIL_error_risk_ranking.sql, table_id: 827, info: Заполнение таблицы ошибок загрузки фактов Организационные риски участков }
+    - !parallel ШАГ_ОБНОВЛЕНИЕ_ФАКТОВ:
+      - { file: SIL_update_mcf_f.sql, table_id: 827, info: Обновление таблицы фактов использования ЛП для прогнозирования потребления ЛП, action: update }
+      - { file: SIL_update_mcf_predict_f.sql, table_id: 829, info: Обновление таблицы фактов прогноза использования ЛП, action: update }
+      - { file: SIL_update_mcare_f.sql, table_id: 828, info: Обновление таблицы фактов Оказание медицинской помощи, action: update }
+      - { file: SIL_update_mcare_onko_f.sql, table_id: 828, info: Обновление таблицы фактов Оказание медицинской помощи онкобольным, action: update }
+      - { file: SIL_update_dop_f.sql, table_id: 831, info: Обновление таблицы фактов Диспансерное наблюдение, action: update }
+      - { file: SIL_update_risk_person_f.sql, table_id: 831, info: Обновление таблицы фактов Риски пациентов, action: update }
+
+  - !sequential ФАЗА_PLP:
+    - !parallel ШАГ_ПОДГОТОВКА_ВИТРИН_01:
+      - { file: PLP_inv_dop_sp_dm_1.sql, table_id: 866, info: Показатели 1 для Пациентов из реестра ДН }
+      - { file: PLP_inv_dop_mcare_dm_1.sql, table_id: 871, info: Показатели 1 для Характеристики персоны пациента }
+      - { file: PLP_inv_mcare_137_dm_1.sql, table_id: 870, info: Показатели 1 для Витрины Отчетность по Пр.137 МЗ РФ }
+      - { file: PLP_inv_dop_mp_dm.sql, table_id: 872, info: Витрина Госпитализации в круглосуточный стационар пациента, action: insert }
+      - { file: PLP_inv_dop_cond_dm.sql, table_id: 867, info: Витрина Хронические состояния пациента, action: insert }
+      - { file: PLP_inv_universal_mcare_dm_1.sql, table_id: 870, info: Показатели 1 для универсальной витрины МП }
+      - { file: PLP_inv_universal_onko_sl_dm_1.sql, table_id: 828, info: Показатели 1 для Универсальной витрины по онкологии }
+      - { file: PLP_inv_mcare_fmo_dm_1.sql, table_id: 866, info: Показатели 1 для Витрин ФМО }
+    - !parallel ШАГ_ПОДГОТОВКА_ВИТРИН_02:
+      - { file: PLP_inv_dop_sp_dm_2.sql, table_id: 866, info: Показатели 2 для Пациентов из реестра ДН }
+      - { file: PLP_inv_dop_mcare_dm_2.sql, table_id: 871, info: Показатели 2 для Характеристики персоны пациента }
+      - { file: PLP_inv_mcare_137_dm_2.sql, table_id: 870, info: Показатели 2 для Витрины Отчетность по Пр.137 МЗ РФ }
+    - !parallel ШАГ_ПОДГОТОВКА_ВИТРИН_03:
+      - { file: PLP_inv_dop_sp_dm_3.sql, table_id: 866, info: Показатели 3 для Пациентов из реестра ДН }
+      - { file: PLP_inv_dop_mcare_dm_3.sql, table_id: 871, info: Показатели 3 для Характеристики персоны пациента }
+      - { file: PLP_update_inv_dop_cond_dm.sql, table_id: 867, info: Дополнение показателей Витрина Хронические состояния пациента }
+      - { file: PLP_risk_organization_dm_1.sql, table_id: 866, info: Подготовка витрины Организационные риски }
+    - !parallel ШАГ_РАСЧЕТ_ВИТРИН:
+      - { file: PLP_inv_mcf_dm.sql, table_id: 869, info: Витрина Прогноз потребления ЛП, action: insert }
+      - { file: PLP_inv_mcf_mcare_dm.sql, table_id: 865, info: Витрина Прогноз потребления ЛП и оказание медецинской помощи, action: insert }
+      - { file: PLP_inv_mcf_diagnostic_dm.sql, table_id: 869, info: Витрина Использование ЛП (прогноз) с анализом проведения диагностики, action: insert }
+      - { file: PLP_inv_ppls_karta_dm.sql, table_id: 869, info: Витрина Анализ лекарственной терапии, action: insert }
+      - { file: PLP_inv_dop_mcare_dm.sql, table_id: 871, info: Витрина Характеристики персоны пациента, action: insert }
+      - { file: PLP_inv_mcare_137_dm.sql, table_id: 870, info: Витрина Отчетность по Пр.137 МЗ РФ, action: insert }
+      - { file: PLP_inv_dop_sp_dm.sql, table_id: 866, info: Витрина Пациенты из реестра диспансерное наблюдение, подлежащие и состоящие, action: insert }
+      - { file: PLP_inv_mconsult_dm.sql, table_id: 825, info: Витрина Проведение консилиума, action: insert }
+      - { file: PLP_inv_ref_treatment_dm.sql, table_id: 866, info: Витрина Направление на лечение, action: insert }
+      - { file: PLP_inv_mcare_ksg_dm.sql, table_id: 866, info: Витрина КСГ, action: insert }
+      - { file: PLP_inv_mcare_intro_dm.sql, table_id: 866, info: Витрина Оказание МП. Оплачиваемая и примененная схемы МП, action: insert }
+      - { file: PLP_risk_person_dm.sql, table_id: 866, info: Витрина Риски пациентов, action: insert }
+      - { file: PLP_risk_organization_dm.sql, table_id: 866, info: Витрина Организационные риски, action: insert }
+      - { file: PLP_inv_mcare_fmo_dm.sql, table_id: 866, info: Витрина ФМО, action: insert }
+      - { file: PLP_inv_mcare_fmo_cumulative_dm.sql, table_id: 866, info: Витрина ФМО с накоплением, action: insert }
+      - { file: PLP_inv_mcf_top5_dm.sql, table_id: 866, info: Витрина Прогноз потребления ЛС, ТОП-5, action: insert }
+    - !parallel ШАГ_РАСЧЕТ_ВИТРИН_260_ПРИКАЗА:
+      - { file: PLP_inv_mcare_onk_base_dm.sql, table_id: 870, info: Витрина Онкобольные Общие сведения, action: insert }
+      - { file: PLP_inv_mcare_onk_ksg_dm.sql, table_id: 870, info: Витрина Онкобольные КСГ, action: insert }
+      - { file: PLP_inv_mcare_onk_mconsult_dm.sql, table_id: 870, info: Витрина Онкобольные Консультации, action: insert }
+      - { file: PLP_inv_mcare_onk_stad_dm.sql, table_id: 870, info: Витрина Онкобольные Стадии, action: insert }
+    - !parallel ШАГ_РАСЧЕТ_УНИВЕРСАЛЬНЫХ_ВИТРИН:
+      - { file: PLP_inv_universal_mcare_dm.sql, table_id: 870, info: Универсальная витрина медицинской помощи для ТФОМС, action: insert }
+      - { file: PLP_inv_mservice_dm.sql, table_id: 830, info: Универсальная мультисфера по услугам, action: insert }
+      - { file: PLP_inv_universal_onko_sl_dm.sql, table_id: 828, info: Универсальная витрина по онкологии, action: insert }
+      - { file: PLP_inv_universal_mservice_onko_dm.sql, table_id: 828, info: Универсальная витрина по онкологическим услугам, action: insert }
+
+    - !parallel ШАГ_ЗАВЕРШЕНИЕ:
+      - { file: Fin_FD.sql, table_id: 866, info: Финализация потока. Перевод даты DMA }

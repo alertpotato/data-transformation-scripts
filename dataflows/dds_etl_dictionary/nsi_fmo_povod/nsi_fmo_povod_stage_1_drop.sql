@@ -1,0 +1,1 @@
+drop table stage.nsi_fmo_povod_tmp;

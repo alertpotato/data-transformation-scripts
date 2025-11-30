@@ -1,0 +1,11 @@
+dag:
+  description: |
+    Обновления dds.death_info из данных ФЕРЗЛ
+
+variables:
+  MT_ETL_PROC_ID: 44
+  DB_CONN_ID: "nds_dds"
+
+process_steps:
+  - !sequential Скрипты обновления dds.death_info из данных по счетам ФЕРЗЛ:
+      - { file: death_date_ferzl.sql, table_id: 910, step: Обновления dds.death_info из данных ФЕРЗЛ, action: insert, trigger_rule: all_done, info: Обновления dds.death_info из данных ФЕРЗЛ}

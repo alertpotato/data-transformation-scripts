@@ -1,0 +1,1 @@
+drop table stage.nsi_newborn_rel_type_tmp;

@@ -1,0 +1,42 @@
+dag:
+  # cron: ~
+  # cron: "@once"
+  # cron: "0-10/5 * * * *"
+  cron: ["0 0 4 5 *", "19 7,7 25 5 *"]
+  description: |
+    Пример генерации DAG из yaml файла
+
+    документация в корне [репозитория sql](https://git.element-lab.ru/oms-management-services/etl/sql)
+
+variables:
+  MT_ETL_PROC_ID: 27
+  DB_CONN_ID: nds_dma
+  LOG_CONN_ID: nds_us_dds
+  # dry_run: Yes
+
+process_steps: # все элементы списка последовательно встраиваются в DAG
+  - !sequential имя основной группы:
+      - { file: test1.sql, table_id: 1, step: шаг 1 }
+      - !parallel параллельная группа:
+          - { file: test1.sql, table_id: 1, step: имя шага в интерфейсе }
+          - { file: вложенная папка/имя файла.sql, table_id: 42 }
+          - { file: test1.sql, table_id: 1, step: файл test1.sql }
+          - !sequential а эти по очереди:
+              - { file: test1.sql, table_id: 1, info: краткое описание шага }
+              - { file: test1.sql, table_id: 1, step: шаг 2 }
+      - { file: check errors.sql, check: True, step: провека на ошибки }
+      - { dq_group: example, rules: [0, 0], pre_dq: test1.sql, post_dq: test 2.sql, step: проверки качества }
+
+  - !sequential работа с ошибками:
+      - !parallel группа с ошибками:
+          - { file: test err.sql, table_id: 2, step: файл test err.sql, action: insert }
+          - { file: test1.sql, table_id: 11, step: изменение подключения, conn_id: non_exist_id }
+      - !parallel зависимая группа:
+          - { file: test 2.sql, table_id: 4, step: "не запускается, если выше ошибка" }
+          - { file: test 2.sql, table_id: 4, step: запускается ТОЛЬКО ЕСЛИ выше ошибка, trigger_rule: one_failed }
+      - !parallel запускается при любом результате предыдущих:
+          - { file: test 2.sql, table_id: 4, trigger_rule: all_done }
+
+  - !sequential работа с зависимостями таблиц:
+      - { file: test1.sql, table_id: 1, step: шаг с зависимостями 1, table_depends: { hours: 3, list: [301, 473, 57500] } }
+      - { file: test1.sql, table_id: 1, step: шаг с зависимостями 2, table_depends: [656], trigger_rule: all_done }

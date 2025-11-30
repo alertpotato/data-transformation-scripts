@@ -1,0 +1,82 @@
+dag:
+  cron: 0 21 * * *
+
+variables:
+  DB_CONN_ID: "nds_dds"
+  MT_ETL_PROC_ID: 40
+
+process_steps:
+
+  - !sequential Наполнение dds-siszl-таблиц:
+ 
+    - {
+        file: 1.1 Drop stage-таблиц.sql,
+        step: Drop stage-таблиц,
+        table_id: 894,
+        info: Drop stage-таблиц
+      }
+ 
+    - !sequential Создание stage и наполнение dds-таблиц:
+      - {
+          file: 2.1 Наполнение dds.dn_event_task.sql,
+          step: Наполнение dds.dn_event_task,
+          action: insert,
+          table_id: 894,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_event_task
+        }
+      - {
+          file: 2.2 Наполнение dds.dn_inform_task.sql,
+          step: Наполнение dds.dn_inform_task,
+          action: insert,
+          table_id: 895,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_inform_task
+        }
+      - {
+          file: 2.3 Наполнение dds.dn_inform_rslt.sql,
+          step: Наполнение dds.dn_inform_rslt,
+          action: insert,
+          table_id: 896,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_inform_rslt
+        }
+      - {
+          file: 2.4 Наполнение dds.dn_plan.sql,
+          step: Наполнение dds.dn_plan,
+          action: insert,
+          table_id: 897,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_plan
+        }
+      - {
+          file: 2.5 Наполнение dds.dn_risks.sql,
+          step: Наполнение dds.dn_risks,
+          action: insert,
+          table_id: 898,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_risks
+        }
+      - {
+          file: 2.6 Наполнение dds.dn_signal_flags.sql,
+          step: Наполнение dds.dn_signal_flags,
+          action: insert,
+          table_id: 899,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_signal_flags
+        }
+      - {
+          file: 2.7 Наполнение dds.dn_task_usl.sql,
+          step: Наполнение dds.dn_task_usl,
+          action: insert,
+          table_id: 900,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.dn_task_usl
+        }
+      - {
+          file: 2.8 Наполнение dds.lk_inform.sql,
+          step: Наполнение dds.lk_inform,
+          action: insert,
+          table_id: 901,
+          info: Создание stage-таблицы для дальнейшего наполнения dds, наполнение целевой dds-таблицы dds.lk_inform
+        }
+
+    - {
+        file: 3.1 Drop stage-таблиц.sql,
+        step: Drop stage-таблиц,
+        table_id: 894,
+        info: Drop stage-таблиц
+      }

@@ -1,0 +1,60 @@
+dag:
+  # cron: ~
+  description: |
+    Поток данных ЕРЗЛ УС ОМС.
+
+    Описание процесса: [wiki](https://wiki.element-lab.ru/pages/viewpage.action?pageId=34287282)
+
+variables:
+  DB_CONN_ID: nds_us_dma
+  DQ_CONN_ID: nds_us_dq
+  LOG_CONN_ID: nds_us_dds
+  MT_ETL_PROC_ID: 7
+  skip_erzl_scripts: False
+
+process_steps:
+  - !sequential ФАЗА_SDE:
+    - !parallel ШАГ_01:
+      - { file: Init_FD.sql, table_id: 659, info: Инициализация потока }
+    - !parallel ШАГ_02:
+      - { file: PREP_erzl_01_load_attached.sql, table_id: 659, conn_id: db_erzl, info: Перенос данных по прикрепленным в PXF-таблицы }
+      - { file: PREP_erzl_02_load_insured.sql, table_id: 659, conn_id: db_erzl, info: Перенос данных по застрахованным в PXF-таблицы }
+      - { file: PREP_erzl_03_load_social.sql, table_id: 659, conn_id: db_erzl, info: Перенос данных по социальному статусу в PXF-таблицы }
+    - !parallel ШАГ_03_ОЧИСТКА_ИСТОЧНИКА:
+      - { file: PREP_erzl_clear_source.sql, table_id: 659, conn_id: db_erzl, info: Очистка источников }
+    - !parallel ШАГ_04_ОЧИСТКА_ПРИЕМНИКА:
+      - { file: SDE_erzl_ods_delete_ins.sql, table_id: 659, info: Очистка старых данных по застрахованным в ods_erzl }
+      - { file: SDE_erzl_ods_delete_att.sql, table_id: 660, info: Очистка старых данных по прикрепленным в ods_erzl }
+      - { file: SDE_erzl_ods_delete_social.sql, table_id: 660, info: Очистка старых данных по социальному статусу в ods_erzl }
+    - !parallel ШАГ_05_ЗАГРУЗКА:
+      - { file: SDE_erzl_ods_copy_ins.sql, table_id: 659, info: Копирование данных по застрахованным в ods_erzl }
+      - { file: SDE_erzl_ods_copy_att.sql, table_id: 660, info: Копирование данных по прикрепленным в ods_erzl }
+      - { file: SDE_erzl_ods_copy_social.sql, table_id: 660, info: Копирование данных по социальному статусу в ods_erzl }
+    - !parallel ШАГ_06_ОКСМ:
+      - { file: SDE_erzl_insert_oksm_tmp.sql, table_id: 659, info: Расчет гражданства и статуса }
+    - !parallel ШАГ_07_STAGE:
+      - { file: SDE_erzl_insert_ins_fs.sql, table_id: 659, info: Заполнение STAGE таблицы фактов Застрахованные, action: insert }
+      - { file: SDE_erzl_insert_att_fs.sql, table_id: 660, info: Заполнение STAGE таблицы фактов Прикрепленные, action: insert }
+
+  - !sequential ФАЗА_SIL:
+    - { dq_group: erzl, rules: [230, 231], step: Шаг проверки качества данных (DQ) }
+    - !parallel ШАГ_01:
+      - { file: SIL_erzl_insert_area_num.sql, table_id: 660, info: Расчет участков прикрепления, action: update }
+    - !parallel ШАГ_02_ФАКТЫ:
+      - { file: SIL_erzl_attached_f.sql, table_id: 660, info: Заполнение таблицы фактов Прикрепленные, action: insert }
+    - { file: SIL_erzl_insert_ins_a.sql, table_id: 659, info: Расчет агрегатов по застрахованным }
+    - { file: SIL_erzl_insert_att_a.sql, table_id: 659, info: Расчет агрегатов по прикрепленным }
+    - { file: SIL_erzl_insert_dth_a.sql, table_id: 659, info: Расчет агрегатов по смертям }
+    - !parallel ШАГ_03:
+      - { file: SIL_erzl_update_ins_a.sql, table_id: 659, info: Добавление смертей в агрегат по застрахованным }
+
+  - !sequential ФАЗА_PLP:
+    - !parallel ШАГ_01:
+      - { file: PLP_erzl_insert_ins_dm.sql, table_id: 661, info: Добавление периода в витрину данных по застрахованным, action: insert }
+      - { file: PLP_erzl_insert_att_dm.sql, table_id: 662, info: Добавление периода в витрину данных по прикрепленным, action: insert }
+    - !parallel ШАГ_02:
+      - { file: PLP_erzl_upd_smo_subject_ofc_dm.sql, table_id: 661, info: Сохранение названия региона в поле smo_subject_ofc, action: update }
+    - !parallel ШАГ_03:
+      - { file: PLP_erzl_upd_smo_subject_dm.sql, table_id: 661, info: Изменение названия региона c okato_name на region_name, action: update }
+    - !parallel ШАГ_04:
+      - { file: Fin_FD.sql, table_id: 659, info: Финализация потока }

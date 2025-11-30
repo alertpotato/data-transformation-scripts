@@ -1,0 +1,1 @@
+drop table stage.nsi_ill_reason_tmp;

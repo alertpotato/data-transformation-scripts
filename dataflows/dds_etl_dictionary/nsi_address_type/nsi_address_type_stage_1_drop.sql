@@ -1,0 +1,1 @@
+drop table stage.nsi_address_type_tmp;

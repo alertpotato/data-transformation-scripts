@@ -1,0 +1,1 @@
+drop table stage.nsi_method_vmp_tmp -- rmz...621;

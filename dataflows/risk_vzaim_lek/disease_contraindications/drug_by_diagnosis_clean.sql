@@ -1,0 +1,1 @@
+drop table if exists stage.risk_vzaim_lek_drug_by_diagnosis_{{ params.period_cd }};

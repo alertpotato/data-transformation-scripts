@@ -1,0 +1,1 @@
+drop table stage.nsi_pac_model_vmp_tmp -- rmz...360;
